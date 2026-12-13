@@ -67,6 +67,10 @@ After `ios init`, run `npx tauri icon app-icon.svg` so the Xcode project gets Ca
 
 Set your signing team in `src-tauri/tauri.conf.json` under `bundle.iOS.developmentTeam`, or with the `APPLE_DEVELOPMENT_TEAM` environment variable. `src-tauri/Info.ios.plist` is merged into the generated Info.plist. It makes saved attachments appear in *Files › On My iPad › Carrier*. It also turns on native trackpad input and Tao's single-window scene lifecycle (`UIApplicationSupportsIndirectInputEvents`, `UIApplicationSceneManifest` with `TaoSceneDelegate`). Without these, two-finger trackpad scrolls on a landscape iPad came through with their axes swapped. They are Info.plist settings, so rebuild and reinstall the app after changing them; reloading the web code does not apply them.
 
+## Apple Watch
+
+`watch/` holds a small companion app for Apple Watch: it shows your Primary inbox, opens a conversation, and sends a quick reply (a canned one, or one you dictate, scribble or type). It's a native SwiftUI app that talks to Gmail directly, so it doesn't need an iPhone app. See [watch/README.md](watch/README.md) for setup.
+
 ## Releases
 
 GitHub Actions builds the macOS app (universal: Apple silicon and Intel). The workflows are in `.github/workflows/`:

@@ -1,0 +1,42 @@
+# To run this in GitHub Actions, move it into .github/workflows/:
+#   git mv watch/ci/watch.yml .github/workflows/watch.yml
+# (It lives here because the pull request that added it could not write
+# to .github/workflows.)
+#
+# Builds the Apple Watch app (watch/) and runs its unit tests. The watch app
+# isn't part of the Tauri build, so it has its own workflow, on macOS.
+name: Watch
+
+on:
+  push:
+    branches: [main]
+    paths: ["watch/**", ".github/workflows/watch.yml"]
+  pull_request:
+    paths: ["watch/**", ".github/workflows/watch.yml"]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show Xcode
+        run: xcodebuild -version && xcodebuild -showsdks | grep -i watch || true
+
+      - name: Unit tests (core package)
+        run: swift test --package-path watch/CarrierWatchCore
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd watch && xcodegen generate
+
+      - name: Build for the watchOS simulator
+        run: |
+          cd watch
+          xcodebuild build \
+            -project CarrierWatch.xcodeproj \
+            -scheme CarrierWatch \
+            -sdk watchsimulator \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO

@@ -1,0 +1,13 @@
+// Build settings for the watch app. Don't put your own values here: create
+// watch/Local.xcconfig (ignored by git) from Local.xcconfig.example.
+
+// Carrier's Google app ID: the same iOS OAuth client ID as VITE_GOOGLE_CLIENT_ID
+// in the repo's .env. Empty = sign-in disabled.
+GOOGLE_CLIENT_ID =
+
+// Your Apple developer team, for signing.
+APPLE_DEVELOPMENT_TEAM =
+
+WATCH_BUNDLE_ID = app.carrier.mail.watchkitapp
+
+#include? "Local.xcconfig"
