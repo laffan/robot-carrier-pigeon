@@ -1,0 +1,4 @@
+// Copy to Local.xcconfig (ignored by git), or generate it from the repo's .env:
+//   sed -n 's/^VITE_GOOGLE_CLIENT_ID=/GOOGLE_CLIENT_ID = /p' ../.env > Local.xcconfig
+GOOGLE_CLIENT_ID = 1234567890-abc.apps.googleusercontent.com
+APPLE_DEVELOPMENT_TEAM = ABCDE12345
