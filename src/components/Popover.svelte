@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { layout, placeMenu } from "../lib/layout.svelte";
 
   interface Props {
     open: boolean;
@@ -10,12 +11,20 @@
   }
   let { open, anchor, onclose, align = "right", children }: Props = $props();
 
-  let pos = $state({ top: 0, left: 0, right: 0 });
+  let pop = $state<HTMLDivElement>();
+  let pos = $state({ top: 0, left: 0 });
 
+  // Below the button, or above it when there's no room below (a button in a
+  // phone's bottom bar), and always inside the window and above the keyboard.
   $effect(() => {
-    if (!open || !anchor) return;
+    if (!open || !anchor || !pop) return;
     const r = anchor.getBoundingClientRect();
-    pos = { top: r.bottom + 6, left: r.left, right: window.innerWidth - r.right };
+    pos = placeMenu(
+      r,
+      { width: pop.offsetWidth, height: pop.offsetHeight },
+      { width: window.innerWidth, height: window.innerHeight - layout.keyboard },
+      align,
+    );
   });
 </script>
 
@@ -24,12 +33,12 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div class="scrim" onclick={onclose} oncontextmenu={(e) => (e.preventDefault(), onclose())}></div>
   <div
+    bind:this={pop}
     class="pop"
     role="menu"
     tabindex="-1"
     style:top="{pos.top}px"
-    style:left={align === "left" ? `${pos.left}px` : undefined}
-    style:right={align === "right" ? `${pos.right}px` : undefined}
+    style:left="{pos.left}px"
     onkeydown={(e) => e.key === "Escape" && onclose()}
   >
     {@render children()}
@@ -46,7 +55,7 @@
     position: fixed;
     z-index: 81;
     min-width: 200px;
-    max-width: 320px;
+    max-width: min(320px, calc(100vw - 16px));
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -60,10 +69,13 @@
     text-align: left;
     padding: 9px 12px;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
   }
   .pop :global(button:hover) {
     background: var(--bg-hover);
+  }
+  :global(:root.compact) .pop :global(button) {
+    min-height: 44px;
   }
   .pop :global(hr) {
     border: none;

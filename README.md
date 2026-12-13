@@ -56,12 +56,14 @@ cp .env.example .env
 - **Why "In production".** If the status is left on "Testing" instead, every account must be listed as a test user and is signed out every 7 days.
 - **Removing the notice.** An unverified app can be used by up to 100 Google accounts. Getting rid of the notice, or distributing Carrier publicly, requires Google's verification. Because `https://mail.google.com/` is a "restricted" scope, that verification includes a paid third-party security assessment.
 
-### 3. iPad
+### 3. iPad and iPhone
 
 ```bash
 npm run tauri ios init      # generates src-tauri/gen/apple (Xcode project)
-npm run tauri ios dev       # simulator, or choose a connected iPad
+npm run tauri ios dev       # simulator, or choose a connected iPad or iPhone
 ```
+
+On a phone-sized window (narrower than 640 points, or shorter than 500 as on a landscape iPhone) Carrier switches to a phone layout: the conversation's actions sit in a bar at the bottom, Compose is a button in the bottom corner, a swipe from the left edge goes back to the list, replies open in the compose sheet above the keyboard, tap targets are 44 points and text follows the system text size. A wide message can be pinched or double-tapped to zoom. iPad windows wider than that look as before. To try it in a browser, run `npm run dev` and make the window narrow. Check that `TARGETED_DEVICE_FAMILY` in the generated Xcode project includes iPhone (`1`).
 
 After `ios init`, run `npx tauri icon app-icon.svg` so the Xcode project gets Carrier's icon.
 

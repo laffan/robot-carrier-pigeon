@@ -55,7 +55,7 @@
   }
   h1 {
     margin: 0;
-    font-size: 30px;
+    font-size: calc(30rem / 15);
     letter-spacing: -0.03em;
     font-weight: 600;
   }
@@ -68,7 +68,7 @@
     justify-content: center;
     gap: 10px;
     padding: 13px 16px;
-    font-size: 15px;
+    font-size: 1rem;
     border-radius: 12px;
   }
   .big:disabled {
@@ -76,14 +76,14 @@
   }
   .warn code {
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: calc(11.5rem / 15);
   }
   .demo {
     align-self: center;
     margin-top: 8px;
   }
   .hint {
-    font-size: 12.5px;
+    font-size: calc(12.5rem / 15);
     color: var(--text-2);
     text-align: center;
     margin: 0;

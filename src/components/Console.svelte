@@ -167,7 +167,7 @@
     color: var(--c-text);
     border-top: 1px solid var(--c-line);
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     line-height: 1.5;
     padding-left: var(--safe-left);
     padding-right: var(--safe-right);
@@ -215,7 +215,7 @@
     color: var(--c-dim);
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    font-size: 11px;
+    font-size: calc(11rem / 15);
   }
   .filters {
     display: flex;
@@ -228,7 +228,7 @@
     padding: 2px 8px;
     border-radius: 5px;
     color: var(--c-dim);
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     white-space: nowrap;
   }
   .filters button:hover {
@@ -240,7 +240,7 @@
   }
   .count {
     color: var(--c-dim);
-    font-size: 11px;
+    font-size: calc(11rem / 15);
     font-variant-numeric: tabular-nums;
   }
   .tools {

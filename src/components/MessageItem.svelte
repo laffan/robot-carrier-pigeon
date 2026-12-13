@@ -144,7 +144,7 @@
   }
   .from {
     font-weight: 600;
-    font-size: 15px;
+    font-size: 1rem;
     flex: 1;
     min-width: 0;
     overflow: hidden;
@@ -156,12 +156,12 @@
     font-weight: 500;
   }
   .date {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     color: var(--text-3);
     flex: none;
   }
   .snippet {
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     color: var(--text-2);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -169,7 +169,7 @@
     margin-top: 1px;
   }
   .to {
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     color: var(--text-2);
     text-align: left;
     max-width: 100%;
@@ -187,11 +187,18 @@
     width: 34px;
     height: 34px;
   }
+  :global(:root.compact) .icon-btn.small {
+    width: 44px;
+    height: 44px;
+  }
+  :global(:root.compact) .tools {
+    margin: -12px -12px 0 0;
+  }
   .details {
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 3px 12px;
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     margin: 0 0 14px;
     padding: 10px 12px;
     background: var(--bg-2);

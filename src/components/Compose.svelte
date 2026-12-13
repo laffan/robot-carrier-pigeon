@@ -10,6 +10,7 @@
   import Popover from "./Popover.svelte";
   import RecipientField from "./RecipientField.svelte";
   import Sheet from "./Sheet.svelte";
+  import { layout } from "../lib/layout.svelte";
 
   interface Props {
     /** Rendered beneath the conversation (replies and forwards) instead of in a sheet. */
@@ -63,6 +64,15 @@
     if (inline) requestAnimationFrame(() => card?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   });
 
+  // When the keyboard comes up under an inline reply (iPad, portrait), bring
+  // the reply back into view above it.
+  $effect(() => {
+    if (!inline || !layout.keyboard || !card) return;
+    if (card.contains(document.activeElement)) {
+      requestAnimationFrame(() => card?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    }
+  });
+
   const savedLabel = $derived(composer.saving ? "Saving…" : composer.lastSaved ? "Saved" : "");
 </script>
 
@@ -84,7 +94,7 @@
           <button class="icon-btn" aria-label="Open in window" title="Open in window" onclick={() => composer.popOut()}><Maximize2 size={17} strokeWidth={1.7} /></button>
         {/if}
         <button class="icon-btn" aria-label="Attach" title="Attach files" onclick={() => fileInput?.click()}><Paperclip size={19} strokeWidth={1.7} /></button>
-        <button class="send" aria-label="Send" title="Send (⌘↩)" onclick={() => composer.send()}>
+        <button class="send hit" aria-label="Send" title="Send (⌘↩)" onclick={() => composer.send()}>
           <ArrowUp size={18} strokeWidth={2.2} />
         </button>
       </div>
@@ -127,7 +137,7 @@
         {#if d.signature && d.includeSignature}
           <div class="sig">
             <div class="sig-body">{@html sigHtml}</div>
-            <button class="sig-x" aria-label="Remove signature" title="Remove signature from this message" onclick={() => ((d.includeSignature = false), changed())}>×</button>
+            <button class="sig-x hit" aria-label="Remove signature" title="Remove signature from this message" onclick={() => ((d.includeSignature = false), changed())}>×</button>
           </div>
         {:else if d.signature}
           <button class="sig-add" onclick={() => ((d.includeSignature = true), changed())}>Add signature</button>
@@ -150,7 +160,7 @@
             <span class="att">
               <span class="aname">{a.filename}</span>
               <span class="asize">{formatBytes(a.size)}</span>
-              <button aria-label="Remove attachment" onclick={() => composer.removeAttachment(i)}>×</button>
+              <button class="hit" aria-label="Remove attachment" onclick={() => composer.removeAttachment(i)}>×</button>
             </span>
           {/each}
           {#if composer.loadingAttachments}<span class="spinner"></span>{/if}
@@ -159,7 +169,7 @@
     </div>
 
     <footer>
-      <span class="hint">Markdown · ⌘B bold · ⌘I italic · ⌘K link</span>
+      <span class="hint">{layout.compact ? "Markdown" : "Markdown · ⌘B bold · ⌘I italic · ⌘K link"}</span>
       <button class="icon-btn" aria-label="Discard" title="Discard draft" onclick={() => composer.discard()}><Trash2 size={17} strokeWidth={1.7} /></button>
     </footer>
   </div>
@@ -212,10 +222,10 @@
   }
   .title {
     font-weight: 600;
-    font-size: 16px;
+    font-size: calc(16rem / 15);
   }
   .saved {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     color: var(--text-3);
     margin-left: 4px;
   }
@@ -226,6 +236,7 @@
     gap: 2px;
   }
   .send {
+    position: relative;
     width: 34px;
     height: 34px;
     margin-left: 6px;
@@ -253,7 +264,7 @@
   }
   .label {
     color: var(--text-3);
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     width: 52px;
     flex: none;
   }
@@ -261,7 +272,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 15px;
+    font-size: 1rem;
     color: var(--text);
     min-width: 0;
     text-align: left;
@@ -272,7 +283,7 @@
     white-space: nowrap;
   }
   .ccbtn {
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     color: var(--text-3);
     padding: 7px 0 0;
   }
@@ -281,7 +292,7 @@
     border: none;
     outline: none;
     background: transparent;
-    font-size: 15px;
+    font-size: 1rem;
     height: 32px;
     padding: 0;
   }
@@ -290,7 +301,7 @@
     margin: 0 20px 8px;
     padding: 8px 28px 8px 0;
     color: var(--text-2);
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     border-top: 1px dashed var(--line-2);
   }
   .sig-body :global(p) {
@@ -304,19 +315,19 @@
     right: 0;
     top: 6px;
     color: var(--text-3);
-    font-size: 16px;
+    font-size: calc(16rem / 15);
     padding: 0 4px;
   }
   .sig-add {
     margin: 0 20px 8px;
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     color: var(--text-3);
   }
   .quote {
     margin: 4px 20px 12px;
   }
   .quote-toggle {
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     color: var(--text-3);
   }
   .quote-body {
@@ -339,7 +350,7 @@
     padding: 6px 6px 6px 10px;
     border: 1px solid var(--line-2);
     border-radius: 9px;
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     max-width: 280px;
   }
   .aname {
@@ -349,13 +360,14 @@
   }
   .asize {
     color: var(--text-3);
-    font-size: 11px;
+    font-size: calc(11rem / 15);
     flex: none;
   }
   .att button {
+    position: relative;
     color: var(--text-3);
     padding: 0 4px;
-    font-size: 15px;
+    font-size: 1rem;
   }
   footer {
     display: flex;
@@ -367,14 +379,25 @@
     flex: none;
   }
   .hint {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     color: var(--text-3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* A phone: text buttons tall enough to tap. */
+  :global(:root.compact) .ccbtn,
+  :global(:root.compact) .sig-add,
+  :global(:root.compact) .quote-toggle {
+    min-height: 44px;
+    padding-top: 0;
+  }
+  :global(:root.compact) .send {
+    width: 38px;
+    height: 38px;
+  }
   .via {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: calc(12rem / 15);
   }
 </style>

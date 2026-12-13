@@ -13,12 +13,51 @@
   import Console from "./components/Console.svelte";
   import { settings } from "./lib/settings.svelte";
   import { captureGlobalErrors } from "./lib/log.svelte";
+  import { layout } from "./lib/layout.svelte";
 
-  let width = $state(typeof window !== "undefined" ? window.innerWidth : 1024);
   let settingsOpen = $state(false);
 
-  const twoPane = $derived(width >= 900);
-  const persistentSidebar = $derived(width >= 1280);
+  const twoPane = $derived(layout.twoPane);
+  const persistentSidebar = $derived(layout.persistentSidebar);
+
+  // ---- swipe from the left edge to go back (one pane at a time) -----------
+
+  /** How far the open conversation has been pulled to the right. */
+  let pullX = $state(0);
+  let pulling = $state(false);
+  let releasing = $state(false);
+  let edge: { x0: number; x: number; t: number; v: number } | null = null;
+
+  function edgeDown(e: PointerEvent) {
+    if (e.button !== 0 || releasing) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    edge = { x0: e.clientX, x: e.clientX, t: e.timeStamp, v: 0 };
+    pulling = true;
+  }
+
+  function edgeMove(e: PointerEvent) {
+    if (!edge) return;
+    const dt = e.timeStamp - edge.t;
+    if (dt > 0) edge.v = (e.clientX - edge.x) / dt;
+    edge.x = e.clientX;
+    edge.t = e.timeStamp;
+    pullX = Math.max(0, e.clientX - edge.x0);
+  }
+
+  function edgeUp() {
+    if (!edge) return;
+    const w = window.innerWidth;
+    const back = pullX > w * 0.33 || (edge.v > 0.45 && pullX > 24);
+    edge = null;
+    pulling = false;
+    releasing = true;
+    pullX = back ? w : 0;
+    setTimeout(() => {
+      if (back) app.closeThread();
+      releasing = false;
+      pullX = 0;
+    }, 200);
+  }
 
   // An inline reply lives under its conversation: leaving the conversation
   // keeps it as a draft, as in Gmail.
@@ -32,15 +71,8 @@
   onMount(() => {
     captureGlobalErrors();
     app.init();
-    const onResize = () => (width = window.innerWidth);
-    // Shrink sheets above the on-screen keyboard (iPad).
-    const vv = window.visualViewport;
-    const onViewport = () => {
-      if (vv) document.documentElement.style.setProperty("--vvh", `${vv.height}px`);
-    };
-    vv?.addEventListener("resize", onViewport);
-    onViewport();
-    window.addEventListener("resize", onResize);
+    // Size classes, and sheets kept above the on-screen keyboard.
+    const stopLayout = layout.start();
 
     // Keep the mailbox fresh while the app is in front.
     const timer = setInterval(() => {
@@ -50,8 +82,7 @@
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("resize", onResize);
-      vv?.removeEventListener("resize", onViewport);
+      stopLayout();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("keydown", onKey);
       clearInterval(timer);
@@ -172,7 +203,9 @@
     {#if persistentSidebar}
       <aside class="side"><Sidebar onsettings={() => (settingsOpen = true)} /></aside>
     {/if}
-    <div class="listpane" class:hidden={!twoPane && !!app.open}>
+    <!-- One pane at a time: the list stays underneath the open conversation,
+         so a swipe back shows it where it was. -->
+    <div class="listpane" inert={!twoPane && !!app.open} aria-hidden={!twoPane && !!app.open ? "true" : undefined}>
       <ThreadList {persistentSidebar} />
     </div>
     {#if twoPane}
@@ -184,8 +217,22 @@
         {/if}
       </div>
     {:else if app.open}
-      <div class="fullreader">
+      <div
+        class="fullreader"
+        class:pulled={pullX > 0}
+        class:releasing
+        style:transform={pullX > 0 ? `translate3d(${pullX}px, 0, 0)` : undefined}
+      >
         <ThreadView showBack={true} />
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="edge"
+          class:pulling
+          onpointerdown={edgeDown}
+          onpointermove={edgeMove}
+          onpointerup={edgeUp}
+          onpointercancel={edgeUp}
+        ></div>
       </div>
     {/if}
   </div>
@@ -241,9 +288,6 @@
     flex: none;
     width: clamp(340px, 34vw, 440px);
   }
-  .listpane.hidden {
-    display: none;
-  }
   .readpane {
     flex: 1;
     min-width: 0;
@@ -252,14 +296,36 @@
     height: 100%;
     background: var(--bg);
   }
+  /* Above the on-screen keyboard: --vvtop and --kb come from lib/layout. */
   .fullreader {
     position: fixed;
-    inset: 0 0 var(--console-h, 0px) 0;
+    top: var(--vvtop, 0px);
+    left: 0;
+    right: 0;
+    bottom: max(var(--console-h, 0px), var(--kb, 0px));
     z-index: 20;
     background: var(--bg);
     padding-left: var(--safe-left);
     padding-right: var(--safe-right);
     animation: slide 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .fullreader.pulled {
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+  }
+  .fullreader.releasing {
+    transition: transform 0.2s ease-out;
+  }
+  /* The strip along the left edge that takes the swipe back. It starts
+     below the header so it doesn't overlap the Back button. */
+  .edge {
+    position: absolute;
+    left: 0;
+    top: calc(var(--header-h) + var(--safe-top));
+    /* Clear of the phone's bottom bar. */
+    bottom: calc(52px + var(--safe-bottom));
+    width: calc(16px + var(--safe-left));
+    z-index: 5;
+    touch-action: none;
   }
   @keyframes slide {
     from {

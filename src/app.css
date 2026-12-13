@@ -72,6 +72,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Text sizes are fractions of the root size: 15 px, or on a phone the
+   system text size (lib/layout.svelte.ts sets --root-size). */
+html {
+  font-size: var(--root-size, 15px);
+}
+
 html,
 body {
   margin: 0;
@@ -81,7 +87,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 1rem;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
@@ -171,7 +177,7 @@ a {
   padding: 8px 12px;
   border-radius: 10px;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: calc(14rem / 15);
 }
 .text-btn:hover {
   background: var(--bg-hover);
@@ -223,6 +229,54 @@ a {
   input,
   textarea,
   select {
-    font-size: 16px !important;
+    font-size: max(16px, 1rem) !important;
   }
+}
+
+/* With the keyboard up, nothing sits over the home indicator. */
+:root.kb-open {
+  --safe-bottom: 0px;
+}
+
+/* ---- Phone-sized windows (lib/layout.svelte.ts) ----------------------------
+   Toolbar buttons are 44 pt, Apple's minimum touch target, and a tapped
+   button doesn't stay highlighted (iOS keeps :hover after a tap). */
+:root.compact .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+:root.compact .icon-btn:hover,
+:root.compact .text-btn:hover {
+  background: none;
+  color: var(--text-2);
+}
+:root.compact .icon-btn[aria-pressed="true"]:hover {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+:root.compact .icon-btn.on:hover {
+  color: var(--pin);
+}
+:root.compact .icon-btn:active,
+:root.compact .text-btn:active {
+  background: var(--bg-selected);
+}
+:root.compact .text-btn {
+  min-height: 44px;
+}
+:root.compact .text-btn.primary:hover {
+  background: var(--text);
+  color: var(--bg);
+  opacity: 1;
+}
+/* Grows a small control's touch area to 44 pt without moving it. The
+   control itself must be positioned (relative or absolute). */
+:root.compact .hit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }

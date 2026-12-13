@@ -45,17 +45,21 @@
   .sheet.full {
     height: calc(var(--vvh, 100vh) - max(10vh, calc(var(--safe-top) + var(--safe-bottom) + 32px)));
   }
-  @media (max-width: 640px) {
-    .sheet {
-      left: 0;
-      transform: none;
-      width: 100vw;
-      top: calc(var(--safe-top) + 10px);
-      bottom: calc(100vh - var(--vvh, 100vh));
-      max-height: none;
-      height: auto;
-      border-radius: 14px 14px 0 0;
-    }
+  /* A phone (lib/layout.svelte.ts), in either orientation: the full width,
+     from just under the status bar to the top of the keyboard. --vvtop is
+     how far iOS has panned the page to show the focused field, --kb how
+     much of the window the keyboard covers. */
+  :global(:root.compact) .sheet {
+    left: 0;
+    transform: none;
+    width: 100vw;
+    top: calc(var(--vvtop, 0px) + var(--safe-top) + 10px);
+    bottom: var(--kb, 0px);
+    max-height: none;
+    height: auto;
+    border-radius: 14px 14px 0 0;
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
   }
   @keyframes fade {
     from {

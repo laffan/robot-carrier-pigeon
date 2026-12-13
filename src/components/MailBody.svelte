@@ -10,6 +10,7 @@
   import { settings } from "../lib/settings.svelte";
   import { backgroundOf, fixContrast, invert, type RGB } from "../lib/contrast";
   import { log } from "../lib/log.svelte";
+  import { clampZoom, doubleTapZoom, pinchZoom, zoomAnchor } from "../lib/layout.svelte";
 
   interface Props {
     html?: string;
@@ -136,13 +137,15 @@
     const fg = dark && !p.rich ? "#e6e6e6" : "#1d1d1f";
     const link = dark && !p.rich ? "#8fb0ff" : "#1a5fb4";
     const bg = "transparent";
+    // The app's base text size: 15 px, or the phone's system text size.
+    const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 15;
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta name="color-scheme" content="${scheme}">
 <style>
   :root{color-scheme:${scheme};}
   html,body{margin:0;padding:0;background:${bg};}
   ${invert ? "html{filter:invert(1) hue-rotate(180deg);} img,video,picture,svg,[style*='background-image'],[background]{filter:invert(1) hue-rotate(180deg);}" : ""}
-  body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;color:${fg};
+  body{font:${base}px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;color:${fg};
        word-wrap:break-word;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;}
   a{color:${link}}
   img{max-width:100%;height:auto}
@@ -154,19 +157,114 @@
 </style></head><body>${p.body}</body></html>`;
   });
 
+  // ---- size and zoom ---------------------------------------------------------
+  //
+  // A message wider than the pane (a newsletter laid out at 600 px, say) is
+  // shown shrunk to fit. On a phone that makes its text small, so it can be
+  // pinched or double-tapped up to a readable size; a zoomed message scrolls
+  // sideways inside its frame. The page itself can't be zoomed
+  // (user-scalable=no), so the frame does it with CSS zoom.
+
+  /** The zoom that fits the message to the pane (1 when it already fits). */
+  let fit = 1;
+  /** The zoom shown now. */
+  let zoom = 1;
+  /** The reader has zoomed in past fit. */
+  let userZoomed = false;
+
   function measure() {
     const f = frame;
     const doc = f?.contentDocument;
     if (!f || !doc?.body) return;
     const body = doc.body;
+    const se = doc.scrollingElement;
+    const left = se?.scrollLeft ?? 0;
     body.style.zoom = "";
     const width = f.clientWidth;
     const content = Math.max(doc.documentElement.scrollWidth, body.scrollWidth);
-    if (content > width + 4 && width > 0) {
-      body.style.zoom = String(width / content);
-    }
+    fit = content > width + 4 && width > 0 ? width / content : 1;
+    zoom = userZoomed ? clampZoom(zoom, fit) : fit;
+    apply();
+    if (se) se.scrollLeft = left;
+  }
+
+  function apply() {
+    const doc = frame?.contentDocument;
+    if (!frame || !doc?.body) return;
+    doc.body.style.zoom = zoom === 1 ? "" : String(zoom);
     const h = Math.ceil(doc.documentElement.getBoundingClientRect().height);
     height = Math.max(20, h);
+    // Now, not at the next render, so a scroll that follows can use it.
+    frame.style.height = `${height}px`;
+  }
+
+  /** Zooms to z, keeping the point `at` (in frame coordinates) where it is. */
+  function zoomTo(z: number, at: { x: number; y: number }) {
+    const doc = frame?.contentDocument;
+    if (!frame || !doc || Math.abs(z - zoom) < 0.001) return;
+    const se = doc.scrollingElement;
+    const moved = zoomAnchor(at, se?.scrollLeft ?? 0, zoom, z);
+    zoom = z;
+    userZoomed = z > fit + 0.001;
+    apply();
+    if (se) se.scrollLeft = moved.scrollLeft;
+    const scroller = frame.closest<HTMLElement>(".scroll");
+    if (scroller && moved.scrollDown) scroller.scrollTop += moved.scrollDown;
+  }
+
+  /** Two-finger pinch and double tap inside the message. */
+  function attachZoomGestures(doc: Document) {
+    let pinch: { d0: number; z0: number } | null = null;
+    let pending: { z: number; at: { x: number; y: number } } | null = null;
+    let moved = false;
+    let lastTap = { t: -1000, x: 0, y: 0 };
+    const spread = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const middle = (t: TouchList) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+    const flush = () => {
+      if (pending) zoomTo(pending.z, pending.at);
+      pending = null;
+    };
+    doc.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          pinch = { d0: spread(e.touches), z0: zoom };
+        } else if (e.touches.length === 1) moved = false;
+      },
+      { passive: false },
+    );
+    doc.addEventListener(
+      "touchmove",
+      (e) => {
+        moved = true;
+        if (!pinch || e.touches.length !== 2) return;
+        e.preventDefault();
+        if (!pending) requestAnimationFrame(flush);
+        pending = { z: pinchZoom(pinch.z0, pinch.d0, spread(e.touches), fit), at: middle(e.touches) };
+      },
+      { passive: false },
+    );
+    doc.addEventListener(
+      "touchend",
+      (e) => {
+        if (pinch) {
+          if (e.touches.length < 2) pinch = null;
+          moved = true;
+          return;
+        }
+        if (moved || e.touches.length || e.changedTouches.length !== 1) return;
+        const t = e.changedTouches[0];
+        if ((t.target as Element | null)?.closest?.("a")) return;
+        const near = Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30;
+        if (e.timeStamp - lastTap.t < 320 && near) {
+          e.preventDefault();
+          lastTap.t = -1000;
+          zoomTo(doubleTapZoom(zoom, fit), { x: t.clientX, y: t.clientY });
+        } else lastTap = { t: e.timeStamp, x: t.clientX, y: t.clientY };
+      },
+      { passive: false },
+    );
   }
 
   /**
@@ -197,7 +295,9 @@
     if (!doc) return;
     doc.documentElement.classList.toggle("show-quoted", showQuoted);
     adjustContrast();
+    userZoomed = false;
     measure();
+    attachZoomGestures(doc);
     // A frame that's gone (or reloaded with new content) must not stay
     // observed: Chromium then reports a ResizeObserver loop on every frame.
     resize?.disconnect();
@@ -247,7 +347,7 @@
   style:color-scheme={dark ? "dark" : "light"}
 ></iframe>
 {#if prepared.hasQuote}
-  <button class="quote" aria-label={showQuoted ? "Hide quoted text" : "Show quoted text"} onclick={() => (showQuoted = !showQuoted)}>
+  <button class="quote hit" aria-label={showQuoted ? "Hide quoted text" : "Show quoted text"} onclick={() => (showQuoted = !showQuoted)}>
     <Ellipsis size={16} strokeWidth={2} />
   </button>
 {/if}
@@ -260,6 +360,7 @@
     background: transparent;
   }
   .quote {
+    position: relative;
     display: inline-flex;
     margin-top: 6px;
     padding: 0 8px;
@@ -270,8 +371,12 @@
     color: var(--text-2);
   }
   .images {
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     color: var(--accent);
     margin-bottom: 8px;
+  }
+  :global(:root.compact) .images {
+    min-height: 44px;
+    margin-bottom: 0;
   }
 </style>

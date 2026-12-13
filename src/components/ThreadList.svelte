@@ -9,6 +9,7 @@
   import LabelPicker from "./LabelPicker.svelte";
   import type { ThreadSummary } from "../lib/mail/types";
   import { WHEEL_IDLE, wheelStep } from "../lib/wheel";
+  import { layout } from "../lib/layout.svelte";
 
   interface Props {
     persistentSidebar: boolean;
@@ -347,7 +348,9 @@
           title={settings.value.nightVision ? "Night vision is on: press for colour" : "Night vision: red only, no blue light"}
           onclick={() => settings.update({ nightVision: !settings.value.nightVision })}
         ><NightVisionIcon size={19} strokeWidth={1.7} /></button>
-        <button class="icon-btn" aria-label="Compose" title="Compose (c)" onclick={() => composer.openNew()}><SquarePen size={19} strokeWidth={1.7} /></button>
+        {#if !layout.compact}
+          <button class="icon-btn" aria-label="Compose" title="Compose (c)" onclick={() => composer.openNew()}><SquarePen size={19} strokeWidth={1.7} /></button>
+        {/if}
       </div>
     {/if}
   </header>
@@ -422,6 +425,10 @@
       </div>
     {/if}
   </div>
+  {#if layout.compact && !selecting}
+    <!-- Within thumb reach on a phone, where the header is a long way up. -->
+    <button class="fab" aria-label="Compose" onclick={() => composer.openNew()}><SquarePen size={22} strokeWidth={1.8} /></button>
+  {/if}
 </section>
 
 <Popover open={moreOpen} anchor={moreAnchor} onclose={() => (moreOpen = false)}>
@@ -436,6 +443,7 @@
 
 <style>
   .list {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -452,7 +460,7 @@
     border-bottom: 1px solid transparent;
   }
   .title {
-    font-size: 17px;
+    font-size: calc(17rem / 15);
     font-weight: 600;
     padding-left: 8px;
     overflow: hidden;
@@ -478,13 +486,13 @@
   }
   .search input {
     width: 100%;
-    height: 38px;
+    height: max(38px, 2.2em);
     border: none;
     outline: none;
     background: var(--bg-2);
     border-radius: 10px;
     padding: 0 12px;
-    font-size: 15px;
+    font-size: 1rem;
     -webkit-appearance: none;
     appearance: none;
   }
@@ -494,7 +502,7 @@
     justify-content: space-between;
     gap: 8px;
     padding: 6px 12px 6px 26px;
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     color: var(--text-2);
     border-bottom: 1px solid var(--line);
   }
@@ -534,14 +542,14 @@
     align-items: baseline;
     justify-content: space-between;
     padding: 14px 18px 4px 30px;
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--text-3);
   }
   .section .more {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
@@ -564,6 +572,28 @@
     box-shadow: var(--shadow);
     border-radius: 10px;
     overflow: hidden;
+  }
+  .fab {
+    position: absolute;
+    right: 18px;
+    bottom: calc(18px + var(--safe-bottom));
+    z-index: 4;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--text);
+    color: var(--bg);
+    box-shadow: var(--shadow);
+  }
+  .fab:active {
+    opacity: 0.85;
+  }
+  /* Room under the last row for the compose button. */
+  :global(:root.compact) .sentinel {
+    padding-bottom: 84px;
   }
   .sentinel {
     display: flex;
