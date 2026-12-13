@@ -191,7 +191,7 @@
 
 {#snippet pinButton()}
   <button
-    class="pin"
+    class="pin hit"
     class:on={thread.pinned}
     aria-label={thread.pinned ? "Unpin" : "Pin"}
     title={thread.pinned ? "Unpin" : "Pin to top"}
@@ -283,7 +283,7 @@
           {#if onreorder && !selecting}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <span
-              class="handle"
+              class="handle hit"
               title="Drag to reorder"
               aria-hidden="true"
               onpointerdown={(e) => {
@@ -310,7 +310,7 @@
   .wrap {
     position: relative;
     overflow: hidden;
-    max-height: 140px;
+    max-height: calc(140rem / 15);
     transition: max-height 0.16s ease-out;
   }
   .wrap.collapsing {
@@ -363,6 +363,10 @@
   }
   .row:hover {
     background: color-mix(in srgb, var(--bg) 100%, var(--text) 2.5%);
+  }
+  /* iOS keeps :hover on the last row tapped. */
+  :global(:root.compact) .row:hover:not(.active):not(.checked) {
+    background: var(--bg);
   }
   .row.active {
     background: var(--bg-selected);
@@ -437,7 +441,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 15px;
+    font-size: 1rem;
     color: var(--text);
   }
   .unread .from {
@@ -449,13 +453,13 @@
   }
   .count {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     margin-left: 6px;
     font-weight: 400;
   }
   .date {
     flex: none;
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     color: var(--text-3);
     font-variant-numeric: tabular-nums;
   }
@@ -472,7 +476,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     color: var(--text);
   }
   .unread .subject {
@@ -490,13 +494,14 @@
   .snippet {
     flex: 1;
     min-width: 0;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     color: var(--text-2);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .pin {
+    position: relative;
     color: var(--text-3);
     display: flex;
     padding: 2px;
@@ -522,14 +527,14 @@
   .note {
     flex: 1;
     min-width: 0;
-    height: 24px;
+    height: max(24px, 1.5em);
     margin: 1px 0 0 -6px;
     padding: 0 6px;
     border: none;
     border-radius: 6px;
     outline: none;
     background: transparent;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     color: var(--text-2);
     -webkit-appearance: none;
     appearance: none;
@@ -547,6 +552,7 @@
     color: var(--text);
   }
   .handle {
+    position: relative;
     display: flex;
     padding: 2px;
     margin: 0 -2px 0 0;
@@ -558,7 +564,7 @@
     cursor: grabbing;
   }
   .acct {
-    font-size: 11px;
+    font-size: calc(11rem / 15);
     color: var(--text-3);
     margin-top: 3px;
   }

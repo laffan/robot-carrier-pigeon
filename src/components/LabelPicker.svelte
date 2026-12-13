@@ -90,7 +90,7 @@
     justify-content: space-between;
     padding: 12px 20px;
     text-align: left;
-    font-size: 15px;
+    font-size: 1rem;
   }
   .item:hover {
     background: var(--bg-hover);

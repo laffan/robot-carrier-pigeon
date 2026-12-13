@@ -182,13 +182,13 @@
   }
   .name {
     font-weight: 600;
-    font-size: 15px;
+    font-size: 1rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .email {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     color: var(--text-2);
     white-space: nowrap;
     overflow: hidden;
@@ -203,7 +203,7 @@
     transform: rotate(180deg);
   }
   .demo {
-    font-size: 11px;
+    font-size: calc(11rem / 15);
     color: var(--text-3);
     border: 1px solid var(--line-2);
     border-radius: 6px;
@@ -224,7 +224,7 @@
     padding-bottom: 8px;
   }
   .heading {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     color: var(--text-3);
     padding: 10px 12px 4px;
     letter-spacing: 0.02em;
@@ -241,7 +241,7 @@
     padding: 8px 12px;
     border-radius: 9px;
     text-align: left;
-    font-size: 14.5px;
+    font-size: calc(14.5rem / 15);
     color: var(--text);
     min-height: 38px;
   }
@@ -263,7 +263,7 @@
     color: var(--text-2);
   }
   .count {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     color: var(--text-2);
     font-variant-numeric: tabular-nums;
   }
@@ -299,6 +299,17 @@
     gap: 4px;
     padding: 6px 8px calc(8px + var(--safe-bottom));
     border-top: 1px solid var(--line);
+  }
+  /* A phone: rows 44 pt tall, and no highlight left behind after a tap. */
+  :global(:root.compact) .item {
+    min-height: 44px;
+  }
+  :global(:root.compact) .item:hover:not(.active) {
+    background: none;
+  }
+  :global(:root.compact) .console {
+    width: 44px;
+    height: 44px;
   }
   .bottom .item {
     flex: 1;

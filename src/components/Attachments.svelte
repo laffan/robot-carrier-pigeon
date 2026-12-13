@@ -129,13 +129,13 @@
     min-width: 0;
   }
   .fname {
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .size {
-    font-size: 11px;
+    font-size: calc(11rem / 15);
     color: var(--text-3);
   }
   .viewer {

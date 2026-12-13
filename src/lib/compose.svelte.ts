@@ -3,6 +3,7 @@
  * written in Markdown and rendered to HTML when the message is built.
  */
 import { app, type Account } from "./app.svelte";
+import { layout } from "./layout.svelte";
 import { renderOutgoing, sanitizeFragment } from "./mail/markdown";
 import { buildMime, displayName, isValidEmail, textToHtml } from "./mail/mime";
 import type { Address, Message, OutgoingAttachment, Outgoing, Quote, SendAs, Thread } from "./mail/types";
@@ -154,7 +155,9 @@ class Composer {
     if (this.draft) await this.close();
     const signature = await this.signatureFor(d.from.email);
     log.info("compose", `${MODE_NAMES[d.mode]}${inline ? " (inline)" : ""} from ${d.from.email}${d.subject ? ` · “${d.subject}”` : ""}`);
-    this.inline = inline;
+    // On a phone, replies open in the compose sheet, which stays above the
+    // keyboard, rather than beneath the conversation.
+    this.inline = inline && !layout.compact;
     this.savedMessageIds = [];
     this.draft = { ...d, signature, includeSignature: true };
     this.lastSaved = null;
@@ -340,7 +343,7 @@ class Composer {
 
   /** Where a restored message reopens: inline if its conversation is still open. */
   private restoreInline(d: Draft, wasInline: boolean): boolean {
-    return wasInline && !!app.open && app.open.account === d.account && app.open.id === d.threadId;
+    return wasInline && !layout.compact && !!app.open && app.open.account === d.account && app.open.id === d.threadId;
   }
 
   // ---- editing ------------------------------------------------------------

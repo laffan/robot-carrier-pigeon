@@ -5,6 +5,7 @@
   import { composer } from "../lib/compose.svelte";
   import { contacts } from "../lib/contacts.svelte";
   import { settings } from "../lib/settings.svelte";
+  import { layout } from "../lib/layout.svelte";
   import MessageItem from "./MessageItem.svelte";
   import Popover from "./Popover.svelte";
   import LabelPicker from "./LabelPicker.svelte";
@@ -132,36 +133,43 @@
   }
 
   const multipleRecipients = $derived(lastReal ? lastReal.to.length + lastReal.cc.length > 1 : false);
+
+  /** The bottom bar's reply button follows the default reply setting. */
+  const phoneReplyAll = $derived(settings.value.defaultReply === "replyAll" && multipleRecipients);
 </script>
+
+{#snippet actions()}
+  {#if thread}
+    {#if inTrash}
+      <button class="text-btn" onclick={() => app.restoreFromTrash(keys)}>Restore</button>
+      <button class="text-btn danger" onclick={() => app.deleteForever(keys)}>Delete forever</button>
+    {:else if inSpam}
+      <button class="text-btn" onclick={() => app.notSpam(keys)}>Not spam</button>
+      <button class="icon-btn" aria-label="Delete" title="Delete (#)" onclick={() => app.trash(keys)}><Trash2 size={19} strokeWidth={1.7} /></button>
+    {:else}
+      {#if inInbox}
+        <button class="icon-btn" aria-label="Archive" title="Archive (e)" onclick={() => app.archive(keys)}><Archive size={19} strokeWidth={1.7} /></button>
+      {:else}
+        <button class="icon-btn" aria-label="Move to Inbox" title="Move to Inbox" onclick={() => app.moveToInbox(keys)}><Inbox size={19} strokeWidth={1.7} /></button>
+      {/if}
+      <button class="icon-btn" aria-label="Delete" title="Delete (#)" onclick={() => app.trash(keys)}><Trash2 size={19} strokeWidth={1.7} /></button>
+      <button class="icon-btn" aria-label="Mark unread" title="Mark unread (shift+u)" onclick={() => app.markOpenUnread()}><Mail size={19} strokeWidth={1.7} /></button>
+      <button class="icon-btn" class:on={pinned} aria-label={pinned ? "Unpin" : "Pin"} title={pinned ? "Unpin (p)" : "Pin to top (p)"} onclick={() => app.togglePin(keys)}>
+        <Pin size={19} strokeWidth={1.7} fill={pinned ? "currentColor" : "none"} />
+      </button>
+      <button class="icon-btn" aria-label="More" bind:this={moreAnchor} onclick={() => (moreOpen = !moreOpen)}><Ellipsis size={19} strokeWidth={1.7} /></button>
+    {/if}
+  {/if}
+{/snippet}
 
 <section class="reader">
   <header>
     {#if showBack}
       <button class="icon-btn" aria-label="Back" onclick={() => app.closeThread()}><ArrowLeft size={20} strokeWidth={1.7} /></button>
     {/if}
-    <div class="actions">
-      {#if thread}
-        {#if inTrash}
-          <button class="text-btn" onclick={() => app.restoreFromTrash(keys)}>Restore</button>
-          <button class="text-btn danger" onclick={() => app.deleteForever(keys)}>Delete forever</button>
-        {:else if inSpam}
-          <button class="text-btn" onclick={() => app.notSpam(keys)}>Not spam</button>
-          <button class="icon-btn" aria-label="Delete" title="Delete (#)" onclick={() => app.trash(keys)}><Trash2 size={19} strokeWidth={1.7} /></button>
-        {:else}
-          {#if inInbox}
-            <button class="icon-btn" aria-label="Archive" title="Archive (e)" onclick={() => app.archive(keys)}><Archive size={19} strokeWidth={1.7} /></button>
-          {:else}
-            <button class="icon-btn" aria-label="Move to Inbox" title="Move to Inbox" onclick={() => app.moveToInbox(keys)}><Inbox size={19} strokeWidth={1.7} /></button>
-          {/if}
-          <button class="icon-btn" aria-label="Delete" title="Delete (#)" onclick={() => app.trash(keys)}><Trash2 size={19} strokeWidth={1.7} /></button>
-          <button class="icon-btn" aria-label="Mark unread" title="Mark unread (shift+u)" onclick={() => app.markOpenUnread()}><Mail size={19} strokeWidth={1.7} /></button>
-          <button class="icon-btn" class:on={pinned} aria-label={pinned ? "Unpin" : "Pin"} title={pinned ? "Unpin (p)" : "Pin to top (p)"} onclick={() => app.togglePin(keys)}>
-            <Pin size={19} strokeWidth={1.7} fill={pinned ? "currentColor" : "none"} />
-          </button>
-          <button class="icon-btn" aria-label="More" bind:this={moreAnchor} onclick={() => (moreOpen = !moreOpen)}><Ellipsis size={19} strokeWidth={1.7} /></button>
-        {/if}
-      {/if}
-    </div>
+    {#if !layout.compact}
+      <div class="actions">{@render actions()}</div>
+    {/if}
   </header>
 
   <div class="scroll body" bind:this={scroller}>
@@ -202,6 +210,17 @@
       </div>
     {/if}
   </div>
+  {#if layout.compact && thread}
+    <!-- On a phone the actions sit at the bottom, within thumb reach. -->
+    <footer class="bar">
+      {@render actions()}
+      {#if lastReal && !replying && !inTrash && !inSpam}
+        <button class="icon-btn" aria-label={phoneReplyAll ? "Reply all" : "Reply"} onclick={() => reply(phoneReplyAll ? "replyAll" : "reply")}>
+          {#if phoneReplyAll}<ReplyAll size={20} strokeWidth={1.7} />{:else}<Reply size={20} strokeWidth={1.7} />{/if}
+        </button>
+      {/if}
+    </footer>
+  {/if}
 </section>
 
 <Popover open={moreOpen} anchor={moreAnchor} onclose={() => (moreOpen = false)}>
@@ -228,7 +247,7 @@
     align-items: center;
     gap: 4px;
     height: calc(var(--header-h) + var(--safe-top));
-    padding: var(--safe-top) calc(10px + var(--safe-right)) 0 10px;
+    padding: var(--safe-top) 10px 0 10px;
     flex: none;
   }
   .actions {
@@ -251,8 +270,28 @@
       padding: 4px 18px calc(32px + var(--safe-bottom));
     }
   }
+  /* A phone: more of the width for the message, and the bar below. */
+  :global(:root.compact) .inner {
+    padding: 4px 14px 32px;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    flex: none;
+    min-height: 50px;
+    padding: 2px 8px var(--safe-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  :global(:root.compact) .pill {
+    min-height: 44px;
+  }
+  .bar .text-btn {
+    flex: none;
+  }
   h1 {
-    font-size: 22px;
+    font-size: calc(22rem / 15);
     line-height: 1.3;
     font-weight: 600;
     letter-spacing: -0.015em;
@@ -266,7 +305,7 @@
     margin-bottom: 8px;
   }
   .label {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     color: var(--text-2);
     background: var(--bg-3);
     padding: 2px 8px;
@@ -285,7 +324,7 @@
     padding: 9px 16px;
     border: 1px solid var(--line-2);
     border-radius: 999px;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     color: var(--text);
   }
   .pill:hover {

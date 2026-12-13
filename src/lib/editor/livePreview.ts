@@ -177,7 +177,7 @@ export const markdownHighlight = HighlightStyle.define([
 ]);
 
 export const editorTheme = EditorView.theme({
-  "&": { fontSize: "15.5px", color: "var(--text)", backgroundColor: "transparent" },
+  "&": { fontSize: "calc(15.5rem / 15)", color: "var(--text)", backgroundColor: "transparent" },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": { fontFamily: "var(--font)", lineHeight: "1.55", overflow: "visible" },
   ".cm-content": { padding: "16px 0 8px", caretColor: "var(--text)", minHeight: "180px" },

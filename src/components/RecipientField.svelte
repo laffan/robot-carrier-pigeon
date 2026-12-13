@@ -165,7 +165,7 @@
   }
   .label {
     color: var(--text-3);
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     width: 52px;
     flex: none;
     padding-top: 7px;
@@ -186,7 +186,7 @@
     background: var(--bg-3);
     border-radius: 7px;
     padding: 4px 8px;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     max-width: 240px;
     white-space: nowrap;
     overflow: hidden;
@@ -197,7 +197,7 @@
   }
   .x {
     color: var(--text-3);
-    font-size: 14px;
+    font-size: calc(14rem / 15);
   }
   input {
     flex: 1;
@@ -206,7 +206,7 @@
     outline: none;
     background: transparent;
     height: 32px;
-    font-size: 15px;
+    font-size: 1rem;
     padding: 0;
   }
   .suggest {
@@ -237,10 +237,10 @@
     background: var(--bg-hover);
   }
   .sname {
-    font-size: 14px;
+    font-size: calc(14rem / 15);
   }
   .semail {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     color: var(--text-2);
   }
 </style>

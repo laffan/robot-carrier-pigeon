@@ -81,7 +81,7 @@
             <div class="swatches" role="radiogroup" aria-label="Colour for {a.email}">
               {#each ACCOUNT_COLORS as c}
                 <button
-                  class="swatch"
+                  class="swatch hit"
                   class:on={app.accountColor(a.email) === c}
                   style:background={c}
                   role="radio"
@@ -264,7 +264,7 @@
   }
   .title {
     font-weight: 600;
-    font-size: 17px;
+    font-size: calc(17rem / 15);
   }
   .body {
     flex: 1;
@@ -278,7 +278,7 @@
     border-top: 1px solid var(--line);
   }
   h2 {
-    font-size: 12px;
+    font-size: calc(12rem / 15);
     font-weight: 600;
     color: var(--text-3);
     text-transform: uppercase;
@@ -286,7 +286,7 @@
     margin: 0 0 6px;
   }
   .note {
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     color: var(--text-2);
     margin: 0 0 10px;
   }
@@ -295,16 +295,25 @@
     align-items: center;
     gap: 12px;
     padding: 9px 0;
-    font-size: 15px;
+    font-size: 1rem;
   }
   .grow {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    overflow-wrap: anywhere;
+  }
+  /* A phone: colour swatches big enough to tap, with room between them. */
+  :global(:root.compact) .swatches {
+    gap: 14px;
+  }
+  :global(:root.compact) .swatch {
+    width: 26px;
+    height: 26px;
   }
   .sub {
-    font-size: 12.5px;
+    font-size: calc(12.5rem / 15);
     color: var(--text-2);
   }
   .swatches {
@@ -313,6 +322,7 @@
     margin-top: 8px;
   }
   .swatch {
+    position: relative;
     width: 18px;
     height: 18px;
     border-radius: 50%;
@@ -333,7 +343,7 @@
     justify-content: space-between;
     gap: 6px 12px;
     padding: 8px 0;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
   }
   .ellipsis {
     min-width: 0;
@@ -350,7 +360,7 @@
     padding: 4px 10px;
     border: 1px solid var(--line-2);
     border-radius: 999px;
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     color: var(--text-2);
   }
   .chip.on {
@@ -366,7 +376,7 @@
     background: var(--bg);
     border-radius: 8px;
     padding: 6px 8px;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
   }
   input[type="checkbox"] {
     width: 20px;
@@ -379,13 +389,13 @@
     background: var(--bg);
     border-radius: 9px;
     padding: 8px 10px;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     outline: none;
   }
   textarea {
     resize: vertical;
     font-family: var(--mono);
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     line-height: 1.5;
   }
   textarea:focus {
@@ -398,11 +408,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     margin-bottom: 6px;
   }
   .sig-preview {
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     color: var(--text-2);
     padding: 8px 2px 0;
   }
@@ -422,7 +432,7 @@
     border-radius: 9px;
     padding: 8px 10px;
     font-family: var(--mono);
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     outline: none;
     margin-bottom: 8px;
   }
@@ -431,14 +441,14 @@
   }
   code {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: calc(12rem / 15);
   }
   .example {
     display: flex;
     flex-direction: column;
     gap: 2px;
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13rem / 15);
     word-break: break-all;
   }
 </style>

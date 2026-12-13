@@ -29,6 +29,10 @@
     width: max-content;
     max-width: calc(100vw - 32px);
   }
+  /* A phone: clear of the bottom bar and the compose button, and of the keyboard. */
+  :global(:root.compact) .toasts {
+    bottom: calc(84px + var(--console-h, var(--safe-bottom)) + var(--kb, 0px));
+  }
   .toast {
     pointer-events: auto;
     display: flex;
@@ -38,7 +42,7 @@
     color: #f2f2f2;
     border-radius: 12px;
     padding: 11px 14px 11px 18px;
-    font-size: 14px;
+    font-size: calc(14rem / 15);
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
     animation: up 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
