@@ -64,7 +64,7 @@ final class MailStore {
             error = nil
             await refresh()
         } catch {
-            self.error = error.localizedDescription
+            self.error = friendlyMessage(error)
         }
     }
 
@@ -103,7 +103,7 @@ final class MailStore {
             for await result in group {
                 switch result {
                 case .success(let list): merged += list
-                case .failure(let e): problems.append(e.localizedDescription)
+                case .failure(let e): problems.append(friendlyMessage(e))
                 }
             }
         }

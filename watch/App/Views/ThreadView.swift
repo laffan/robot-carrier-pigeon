@@ -67,7 +67,7 @@ struct ThreadView: View {
             thread = try await store.open(summary)
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = friendlyMessage(error)
         }
     }
 }

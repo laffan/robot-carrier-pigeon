@@ -11,3 +11,18 @@ extension Date {
         return formatted(.dateTime.month(.abbreviated).day())
     }
 }
+
+/// An error as a line a person can act on. Connection problems get their own
+/// message, since away from the iPhone the watch needs Wi-Fi or cellular.
+func friendlyMessage(_ error: Error) -> String {
+    if let e = error as? URLError {
+        switch e.code {
+        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cannotFindHost,
+             .cannotConnectToHost, .timedOut, .internationalRoamingOff:
+            return "No connection. Away from your iPhone, the watch needs Wi-Fi or cellular."
+        default:
+            break
+        }
+    }
+    return error.localizedDescription
+}

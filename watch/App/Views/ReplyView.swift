@@ -100,7 +100,7 @@ struct ConfirmSendView: View {
             onSent()
         } catch {
             WKInterfaceDevice.current().play(.failure)
-            self.error = error.localizedDescription
+            self.error = friendlyMessage(error)
         }
     }
 }

@@ -17,7 +17,13 @@ A minimal companion to Carrier: read your Primary inbox and send quick replies f
 Carrier itself is a Tauri app (web UI + Rust), so there's no native iOS code to share with a watch target. The watch app is a separate native SwiftUI app that does what `src/lib/mail/auth.ts` and `gmail.ts` do:
 
 - **Sign-in** uses the same Google app registration (the iOS OAuth client ID in `.env`), the same OAuth + PKCE flow, and Google's sign-in page in the system web sheet (`ASWebAuthenticationSession`). Refresh tokens are kept in the watch's Keychain.
-- **Gmail** calls go straight from the watch to the Gmail API over Wi-Fi, cellular or the paired iPhone's connection: `threads.list` (Inbox minus Social and Promotions, matching Carrier's default tabs), `threads.get`, `threads.modify` (mark read) and `messages.send`.
+- **Gmail** calls go straight from the watch to the Gmail API: `threads.list` (Inbox minus Social and Promotions, matching Carrier's default tabs), `threads.get`, `threads.modify` (mark read) and `messages.send`.
+
+### Without your iPhone
+
+After setup, checking and sending need no iPhone. Nothing goes through an iPhone app: the refresh token is in the watch's own Keychain, and the watch refreshes its access token, loads mail and sends replies itself. Sign-in happens on the watch too.
+
+The watch still needs a network connection. With the iPhone nearby, watchOS uses the phone's connection; without it, the watch needs its own Wi-Fi (a network it has joined before) or cellular on a cellular model. With neither, the app says there's no connection.
 
 ```
 watch/
@@ -55,7 +61,7 @@ Run the core tests with `swift test --package-path watch/CarrierWatchCore`. `wat
 
 ## Things to check on a real watch
 
-- **Google sign-in on the watch screen.** The sign-in page opens on the watch itself. Apple supports `ASWebAuthenticationSession` on watchOS, but whether Google's sign-in page completes on a watch, rather than stopping at a cookie or "unsupported browser" message, has to be tried on a device. If it doesn't work, the fallback is to sign in on an iPhone and hand the token to the watch with WatchConnectivity, which needs an iPhone build of Carrier with a small native plugin.
+- **Google sign-in on the watch screen.** The sign-in page opens on the watch itself. Apple supports `ASWebAuthenticationSession` on watchOS, but whether Google's sign-in page completes on a watch, rather than stopping at a cookie or "unsupported browser" message, has to be tried on a device. If it doesn't work, the fallback is a one-time hand-off: sign in on an iPhone build of Carrier, which sends the account's refresh token to the watch once over WatchConnectivity (this needs a small native plugin in the Tauri app). The watch would save it in its Keychain, and everything after that would run on the watch alone, as it does now.
 - **Bundle ID.** Google's iOS client is registered for `app.carrier.mail`. Token requests don't usually check the bundle ID, but if Google refuses the sign-in, add a second iOS client in the Google Cloud console for `app.carrier.mail.watchkitapp` and put its ID in `Local.xcconfig`.
 - **Unverified-app notice.** Personal accounts see Google's one-time "hasn't verified this app" notice on the watch too, as described in the main README.
 
